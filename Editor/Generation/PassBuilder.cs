@@ -877,5 +877,21 @@ namespace Graphlit
             sb.AppendLine("return output;");
             sb.UnIndent();
         }
+
+        public void FilterUnusedProperties(System.Collections.Generic.HashSet<string> usedPropertyReferences)
+        {
+            if (usedPropertyReferences == null || usedPropertyReferences.Count == 0)
+            {
+                return;
+            }
+
+            properties.RemoveAll(prop => 
+            {
+                string refName = prop.GetReferenceName(generationMode);
+                bool isUsed = usedPropertyReferences.Contains(refName);
+                bool isKeyword = prop.type == PropertyType.KeywordToggle || prop.isStaticKeywordToggle;
+                return !isUsed && !isKeyword;
+            });
+        }
     }
 }
