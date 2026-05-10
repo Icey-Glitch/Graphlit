@@ -47,6 +47,10 @@ namespace Graphlit
         public Dictionary<string, Texture> _nonModifiableTextures = new();
         public Dictionary<string, Texture> _defaultTextures = new();
         public HashSet<string> dependencies = new();
+        
+        private Dictionary<string, Dictionary<string, string>> _expressionCache = new();
+        public HashSet<string> usedPropertyReferences = new();
+        public HashSet<string> usedKeywords = new();
 
         bool SupportsGrabpas => BuildTarget != BuildTarget.Android && BuildTarget != BuildTarget.iOS;
         public bool grabpass = false;
@@ -85,6 +89,32 @@ namespace Graphlit
             passBuilders.Add(passBuilder);
         }
 
+        public void CacheExpression(string nodeId, ShaderStage stage, int portId, string expressionResult)
+        {
+            string stageKey = stage.ToString();
+            string cacheKey = $"{nodeId}_{portId}";
+            
+            if (!_expressionCache.ContainsKey(stageKey))
+            {
+                _expressionCache[stageKey] = new Dictionary<string, string>();
+            }
+            
+            _expressionCache[stageKey][cacheKey] = expressionResult;
+        }
+
+        public string GetCachedExpression(string nodeId, ShaderStage stage, int portId)
+        {
+            string stageKey = stage.ToString();
+            string cacheKey = $"{nodeId}_{portId}";
+            
+            if (_expressionCache.TryGetValue(stageKey, out var stageCache) && 
+                stageCache.TryGetValue(cacheKey, out var result))
+            {
+                return result;
+            }
+            return null;
+        }
+
         public void BuildTemplate(TemplateOutput target)
         {
             var sw = new System.Diagnostics.Stopwatch();
@@ -102,6 +132,9 @@ namespace Graphlit
                 subshaderTags["VRCFallback"] = vrcTags;
             }
 
+            _expressionCache.Clear();
+            usedPropertyReferences.Clear();
+            usedKeywords.Clear();
 
             target.OnBeforeBuild(this);
 
@@ -131,7 +164,11 @@ namespace Graphlit
 
             target.OnAfterBuild(this);
 
-            //Debug.Log("Build Tempalte: " + sw.ElapsedMilliseconds);
+            foreach (var pass in passBuilders)
+            {
+                pass.FilterUnusedProperties(usedPropertyReferences);
+            }
+
             sw.Stop();
         }
 
