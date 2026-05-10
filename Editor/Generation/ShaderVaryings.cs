@@ -207,27 +207,38 @@ namespace Graphlit
             _packingBins.Clear();
             var packed = varyings.ToList();
 
-            var toPack = packed.OrderByDescending(x => x.channels).ToList();
+            var toPack = packed
+                .OrderByDescending(x => x.channels)
+                .ThenBy(x => x.name)
+                .ToList();
             _packingBins = Pack(toPack);
         }
 
         List<PackingBin> Pack(List<VaryingDescriptor> varyings)
         {
             var bins = new List<PackingBin>();
-            for (int i = 0; i < varyings.Count; i++)
+            var remaining = new List<VaryingDescriptor>(varyings);
+            
+            while (remaining.Count > 0)
             {
-                VaryingDescriptor v = varyings[i];
+                VaryingDescriptor v = remaining[0];
+                remaining.RemoveAt(0);
+                
                 PackingBin bestFit = null;
                 int bestFitCapacity = 0;
-                foreach (var b in bins)
+                int bestFitIndex = -1;
+                
+                for (int b = 0; b < bins.Count; b++)
                 {
-                    int capacity = b.CanPack(v);
-                    if (capacity > 0 && capacity > bestFitCapacity)
+                    int capacity = bins[b].CanPack(v);
+                    if (capacity > 0 && (bestFit == null || capacity < bestFitCapacity))
                     {
-                        bestFit = b;
+                        bestFit = bins[b];
                         bestFitCapacity = capacity;
+                        bestFitIndex = b;
                     }
                 }
+                
                 if (bestFitCapacity == 0)
                 {
                     var bin = new PackingBin();
@@ -238,8 +249,6 @@ namespace Graphlit
                 {
                     bestFit.Pack(v);
                 }
-                i--;
-                varyings.Remove(v);
             }
 
             return bins;
