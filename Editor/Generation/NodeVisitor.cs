@@ -47,8 +47,68 @@ namespace Graphlit
         private List<string> _function;
         private List<PropertyDescriptor> _props;
         private List<string> _pragmas;
+        private Dictionary<string, string> _textureSampleCache = new();
 
         public void RequireGrabpass() => _shaderBuilder.grabpass = true;
+
+        public void TrackPropertyUsage(PropertyDescriptor property)
+        {
+            if (property != null)
+            {
+                var refName = property.GetReferenceName(_shaderBuilder.GenerationMode);
+                _shaderBuilder.usedPropertyReferences.Add(refName);
+            }
+        }
+
+        public string GetCachedExpression(string nodeId, int portId)
+        {
+            return _shaderBuilder.GetCachedExpression(nodeId, Stage, portId);
+        }
+
+        public void CacheExpression(string nodeId, int portId, string expressionResult)
+        {
+            _shaderBuilder.CacheExpression(nodeId, Stage, portId, expressionResult);
+        }
+
+        public string GetDuplicateTextureSample(string textureName, string uv, string sampler)
+        {
+            string key = $"{textureName}_{uv}_{sampler}";
+            if (_textureSampleCache.TryGetValue(key, out var cachedVariable))
+            {
+                return cachedVariable;
+            }
+            return null;
+        }
+
+        public void CacheTextureSample(string textureName, string uv, string sampler, string resultVariableName)
+        {
+            string key = $"{textureName}_{uv}_{sampler}";
+            if (!_textureSampleCache.ContainsKey(key))
+            {
+                _textureSampleCache[key] = resultVariableName;
+            }
+        }
+
+        public void TrackFeatureUsage(string featureName)
+        {
+            if (!string.IsNullOrEmpty(featureName))
+            {
+                _shaderBuilder.usedKeywords.Add(featureName);
+            }
+        }
+
+        public static bool CanInlineExpression(string expression)
+        {
+            if (string.IsNullOrEmpty(expression))
+                return false;
+            if (expression.Contains("(") && !expression.StartsWith("float") && !expression.StartsWith("half"))
+                return false;
+            if (expression.Contains("["))
+                return false;
+            if (expression.Length > 60)
+                return false;
+            return true;
+        }
 
         /*public string GetInputVariable(int ID)
         {
