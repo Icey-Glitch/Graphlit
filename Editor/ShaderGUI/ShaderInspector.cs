@@ -526,12 +526,15 @@ namespace Graphlit
             }
             editor.RenderQueueField();
 
-            /*EditorGUI.BeginChangeCheck();
+            EditorGUI.BeginChangeCheck();
             editor.ShaderProperty(properties[_queuePropertyIndex], "Queue Offset");
             if (EditorGUI.EndChangeCheck())
             {
-
-            }*/
+                foreach (var obj in editor.targets)
+                {
+                    SetupSurfaceType((Material)obj);
+                }
+            }
             editor.EnableInstancingField();
             editor.DoubleSidedGIField();
         }
@@ -702,7 +705,10 @@ namespace Graphlit
                 material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
             }
 
-            // material.renderQueue += (int)material.GetFloat("_QueueOffset");
+            if (material.HasFloat("_QueueOffset"))
+            {
+                material.renderQueue += (int)material.GetFloat("_QueueOffset");
+            }
         }
 
         public static void ToggleKeyword(Material material, string keyword, bool value)
