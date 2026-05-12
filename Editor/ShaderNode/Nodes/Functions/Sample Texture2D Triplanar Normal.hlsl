@@ -2,7 +2,6 @@
 void GetTriplanarCoordinate_2(float3 position, out float2 uvXZ, out float2 uvXY, out float2 uvZY)
 {
     // Caution: This must follow the same rule as what is use for SurfaceGradient triplanar
-    // TODO: Currently the normal mapping looks wrong without SURFACE_GRADIENT option because we don't handle corretly the tangent space
     uvXZ = float2(position.x, position.z);
     uvXY = float2(position.x, position.y);
     uvZY = float2(position.z, position.y);
@@ -21,6 +20,10 @@ void SampleTexture2DTripanarNormal(Texture2D Texture, SamplerState Sampler, floa
 
     half3 normalTS_X = half3(0,0,1), normalTS_Y = half3(0,0,1), normalTS_Z = half3(0,0,1);
 
+    half3 axisSign = sign(Normal);
+    // ensure negative signs are handled to flip the tangent maps
+    axisSign = axisSign == 0 ? 1 : axisSign;
+
     UNITY_BRANCH
     if (weight.x > 0)
     {
@@ -38,6 +41,11 @@ void SampleTexture2DTripanarNormal(Texture2D Texture, SamplerState Sampler, floa
     {
         normalTS_Z = UnpackNormalScale(SAMPLE_TEXTURE2D(Texture, Sampler, uvZ), NormalScale);
     }
+
+    // Flip tangent x coordinate based on normal direction to fix tangent space
+    normalTS_X.x *= axisSign.x;
+    normalTS_Y.x *= axisSign.y;
+    normalTS_Z.x *= -axisSign.z; // - sign is specific to bgolus implementation / Unity triplanar conventions
 
     // UDN blend from bgolus https://bgolus.medium.com/normal-mapping-for-a-triplanar-shader-10bf39dca05a#6d4d
     #ifdef QUALITY_LOW // use UDN
