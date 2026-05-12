@@ -29,6 +29,7 @@ half4 frag(Varyings varyings) : SV_Target
     // create data for preview
     float2 rawUV = UNPACK_UV0.xy;
     float alpha3D = 1;
+    float3 positionWS = float3(UNPACK_UV0.xy - 0.5, 0) * 2.0;
     
     UNITY_BRANCH
     if (_Preview3D)
@@ -44,7 +45,7 @@ half4 frag(Varyings varyings) : SV_Target
         float rayHit = sphIntersect_Preview(rayOrigin, rayDir, float4(spherePos, 1));
         if (rayHit < 0) alpha3D = 0;
 
-        float3 positionWS = rayDir * rayHit + rayOrigin;
+        positionWS = rayDir * rayHit + rayOrigin;
         float3 normalWS = positionWS - spherePos;
         float4 tangentWS = float4(cross(normalWS, float3(0.0, 1.0, 0.0)), -1.0);
 
@@ -87,7 +88,7 @@ half4 frag(Varyings varyings) : SV_Target
     else // 2d preview
     {
         #ifdef UNPACK_POSITIONWS
-            UNPACK_POSITIONWS = float3(UNPACK_UV0.xy - 0.5, 0) * 2.0;
+            UNPACK_POSITIONWS = positionWS;
         #endif
         float3 normalWS = float3(0,0,1);
         #ifdef UNPACK_NORMALWS
@@ -112,8 +113,7 @@ half4 frag(Varyings varyings) : SV_Target
     #endif
 
     #ifdef UNPACK_POSITIONCSR
-        // TODO: figure out how to make an accurate preview
-        UNPACK_POSITIONCSR = float4((rawUV.xy - 0.5) * float2(1, -1), 0, 1);
+        UNPACK_POSITIONCSR = TransformWorldToHClip(positionWS);
     #endif
 
 
